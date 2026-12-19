@@ -1,0 +1,224 @@
+@import "tailwindcss";
+
+@theme {
+  --color-twin-void: #060b18;
+  --color-twin-navy: #0a1226;
+  --color-twin-panel: #0d1730;
+  --color-twin-border: #22345e;
+  --color-twin-cyan: #22d3ee;
+  --color-twin-blue: #3b82f6;
+  --color-twin-purple: #8b5cf6;
+
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #060b18;
+    color: #e6eefa;
+    color-scheme: dark;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-image:
+      radial-gradient(ellipse 70% 50% at 18% 0%, rgba(56, 189, 248, 0.14), transparent 65%),
+      radial-gradient(ellipse 65% 55% at 85% 8%, rgba(139, 92, 246, 0.16), transparent 65%),
+      radial-gradient(ellipse 80% 45% at 50% 100%, rgba(37, 99, 235, 0.11), transparent 70%);
+    background-attachment: fixed;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  :focus-visible {
+    outline: 2.5px solid #22d3ee;
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  select.wayora-select {
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    appearance: none !important;
+    background-image: none !important;
+  }
+  select.wayora-select::-ms-expand {
+    display: none;
+  }
+}
+
+/* Digital Twin pulsing tracking marker */
+@keyframes blue-dot-pulse {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.72;
+  }
+  70% {
+    transform: scale(2.05);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.05);
+    opacity: 0;
+  }
+}
+
+.animate-blue-dot-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blue-dot-pulse 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}
+
+/* Subtle scanning ring on selected destination */
+@keyframes twin-scan {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.8;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 0.25;
+  }
+  100% {
+    transform: scale(0.75);
+    opacity: 0.8;
+  }
+}
+
+.animate-twin-scan {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: twin-scan 2.6s ease-in-out infinite;
+}
+
+/* Red closure shockwave */
+@keyframes closure-ring {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(2.5);
+    opacity: 0;
+  }
+}
+
+.animate-closure-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: closure-ring 1.2s ease-out infinite;
+}
+
+@keyframes nav-dash-flow {
+  from {
+    stroke-dashoffset: 32;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-nav-dash {
+  animation: nav-dash-flow 1.3s linear infinite;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-toast-in {
+  animation: toast-in 0.2s ease-out both;
+}
+
+@keyframes tour-glow {
+  0%, 100% {
+    box-shadow:
+      0 0 0 9999px rgba(4, 8, 20, 0.72),
+      0 0 0 3px rgba(34, 211, 238, 0.95),
+      0 0 28px rgba(34, 211, 238, 0.65);
+  }
+  50% {
+    box-shadow:
+      0 0 0 9999px rgba(4, 8, 20, 0.72),
+      0 0 0 4px rgba(103, 232, 249, 1),
+      0 0 42px rgba(59, 130, 246, 0.85);
+  }
+}
+
+.animate-tour-glow {
+  animation: tour-glow 2s ease-in-out infinite;
+}
+
+@keyframes tour-pointer-bob {
+  0%, 100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(var(--bob-x, 0px), var(--bob-y, -6px));
+  }
+}
+
+.animate-tour-bob {
+  animation: tour-pointer-bob 1.15s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-blue-dot-pulse,
+  .animate-twin-scan,
+  .animate-closure-ring,
+  .animate-nav-dash,
+  .animate-toast-in,
+  .animate-tour-glow,
+  .animate-tour-bob {
+    animation: none !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0a1226;
+}
+::-webkit-scrollbar-thumb {
+  background: #233866;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #33508e;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  background: #22d3ee;
+  color: #060b18;
+  padding: 0.75rem 1.25rem;
+  font-weight: 700;
+  border-radius: 0 0 0.75rem 0;
+}
+.skip-link:focus {
+  left: 0;
+}
