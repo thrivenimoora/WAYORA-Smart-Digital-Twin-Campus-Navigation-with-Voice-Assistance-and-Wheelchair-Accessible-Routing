@@ -29,74 +29,67 @@ interface TourStepDef {
 
 export const TOUR_STEPS: TourStepDef[] = [
   {
-    id: 'welcome-map',
+    id: 'overview',
     selector: '[data-tour="campus-map"]',
-    title: 'Welcome to WAYORA',
-    text: 'This is WAYORA, your smart campus navigation assistant. It helps students and visitors find places inside a multi-floor campus using verified accessible routes.',
+    title: 'WAYORA overview',
+    text: 'WAYORA is a campus navigation system for visitors. It plans indoor routes on a three-floor precinct and only offers paths the campus graph marks as open, verified, and step-free.',
     preferredSide: 'left',
   },
   {
-    id: 'start-location',
-    selector: '[data-tour="origin-card"]',
-    title: 'Start Location',
-    text: 'Choose where your journey begins. You can select your current campus entrance, a lift, or another mapped location. You can also use the voice assistant to tell WAYORA where you are starting.',
-    preferredSide: 'right',
+    id: 'digital-twin',
+    selector: '[data-tour="campus-map"]',
+    title: 'Miniature digital twin',
+    text: 'This is a cutaway model of the campus, not a flat diagram. It includes both entrances, reception, the atrium, cafeteria, auditorium, innovation lab, accessible restrooms, both lifts, corridors, and the central bridge. Select a room to read its name.',
+    preferredSide: 'left',
   },
   {
-    id: 'destination',
+    id: 'navigation',
     selector: '[data-tour="destination-card"]',
-    title: 'Destination',
-    text: 'Choose where you want to go. For example, select the Cafeteria & Commons or Innovation Lab to see how WAYORA plans your journey.',
+    title: 'Indoor navigation',
+    text: 'Choose where you are and where you are going. WAYORA searches the corridor, ramp, and lift graph, then shows distance, estimated time, floor changes, and plain-language directions.',
     preferredSide: 'right',
+    ctaLabel: 'Try cafeteria route',
   },
   {
-    id: 'example-route',
-    selector: '[data-tour="example-route"]',
-    title: 'Example Route',
-    text: 'Try our example navigation! WAYORA demonstrates how a route is calculated, how different floors are connected, and how you can follow directions to your destination.',
-    preferredSide: 'right',
-    ctaLabel: 'Try Example Route',
-  },
-  {
-    id: 'accessible-routing',
+    id: 'wheelchair',
     selector: '[data-tour="route-info"]',
-    title: 'Accessible Route Planning',
-    text: 'WAYORA finds verified step-free paths and avoids stairs, closed lifts, and unverified corridors. It checks the available route before navigation begins.',
+    title: 'Step-free wheelchair routing',
+    text: 'Wheelchair mode is the route calculator. Stairs, closed lifts, and unverified corridors are removed before the search runs. If no safe path remains, WAYORA says so instead of sending someone toward stairs.',
     preferredSide: 'right',
   },
   {
-    id: 'live-navigation',
-    selector: '[data-tour="mode-live-nav"]',
-    title: 'Live Navigation',
-    text: 'Follow your journey with a moving student avatar, highlighted route, distance, estimated travel time, next direction, nearby landmark, and floor information.',
-    preferredSide: 'bottom',
-  },
-  {
-    id: 'full-floor-map',
-    selector: '[data-tour="mode-full-floor"]',
-    title: 'Full Floor Map',
-    text: 'Explore the campus floor plan. Zoom in, move around, inspect facilities, understand corridors, and see your selected route across the building.',
-    preferredSide: 'bottom',
-  },
-  {
-    id: 'floor-selector',
+    id: 'lifts',
     selector: '[data-tour="floor-selector"]',
-    title: 'Floor Selector',
-    text: 'Switch between campus floors and see how your journey connects through accessible lifts, bridges, and verified corridors.',
+    title: 'Accessible lifts and floors',
+    text: 'The West and East lifts connect Ground, First, and Second floors. Switch floors here. The scenarios under the model can close a lift so the route moves to the other shaft.',
     preferredSide: 'bottom',
   },
   {
-    id: 'voice-assistant',
+    id: 'voice',
     selector: '[data-tour="voice-assistant"]',
-    title: 'Voice Assistant',
-    text: 'Use voice navigation to tell WAYORA your starting location and destination. The assistant guides you with spoken directions such as “Continue straight”, “Turn left”, and “Take the accessible lift to the first floor”. Chrome asks once for microphone permission when you enable hands-free listening.',
+    title: 'Voice assistant',
+    text: 'Try “Take me to the cafeteria” or “wheelchair route to the auditorium”. Browsers that allow the microphone can listen. Typing the same request always works when speech recognition is unavailable.',
+    preferredSide: 'top',
+  },
+  {
+    id: 'live',
+    selector: '[data-tour="mode-live-nav"]',
+    title: 'Follow the highlighted path',
+    text: 'Live Navigation moves a marker along the calculated route and reads the next instruction. Movement in this demo is simulated and labeled DEMO. It is not phone GPS.',
+    preferredSide: 'bottom',
+  },
+  {
+    id: 'impact',
+    selector: '[data-tour="campus-impact"]',
+    title: 'Where this helps',
+    text: 'The same verified graph helps wheelchair users, people with strollers, and staff who need to close a lift. Lift status in this build is demonstration data, not a live building sensor.',
     preferredSide: 'top',
   },
   {
     id: 'finish',
     selector: '[data-tour="nav-controls"]',
-    title: 'You’re Ready to Explore!',
-    text: 'Choose your destination, plan your accessible route, and start navigating with WAYORA.',
+    title: 'Explore on your own',
+    text: 'Open Help any time to replay this tour or run the automatic judge demo from Main Entrance to the Innovation Lab. Previous, Next, and Skip stay available on every step.',
     preferredSide: 'right',
   },
 ];
@@ -686,15 +679,25 @@ export function GuidedTour({
 
         {/* Navigation controls */}
         <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-[#22345E] pt-3">
-          <button
-            type="button"
-            disabled={isFirst}
-            onClick={() => onStepChange(Math.max(0, stepIndex - 1))}
-            className="inline-flex items-center gap-1 rounded-xl border border-[#2A3F73] bg-[#0D1730] px-3 py-1.5 text-xs font-bold text-[#C7D4EC] transition hover:border-cyan-400 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            Previous
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={isFirst}
+              onClick={() => onStepChange(Math.max(0, stepIndex - 1))}
+              className="inline-flex items-center gap-1 rounded-xl border border-[#2A3F73] bg-[#0D1730] px-3 py-1.5 text-xs font-bold text-[#C7D4EC] transition hover:border-cyan-400 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              Previous
+            </button>
+            <button
+              type="button"
+              onClick={() => onStepChange(0)}
+              className="inline-flex items-center gap-1 rounded-xl border border-[#2A3F73] bg-[#0D1730] px-3 py-1.5 text-xs font-bold text-[#C7D4EC] transition hover:border-cyan-400 hover:text-white"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              Restart
+            </button>
+          </div>
 
           <button
             type="button"

@@ -12,9 +12,11 @@ import {
 import { buildScenarioOverrides, detectActiveScenario } from '../../services/demoScenarios';
 import {
   detectWakeWord,
+  findNearestAccessibleLift,
   findNearestAccessibleRestroom,
   parseVoiceCommand,
 } from '../../services/voiceAssistant';
+import { campusHealth, campusRoute } from '../../server/campusApi';
 import {
   applyOverridesToGraph,
   clearOverrides,
@@ -444,6 +446,53 @@ describe('ACCESSPATH Accessible Routing Engine', () => {
       parseVoiceCommand('WAYORA, find another accessible route', BASELINE_GRAPH, 'navigating')
         .action,
     ).toEqual({ type: 'alternative-route' });
+  });
+
+  it('API & Voice Extensions: validates serverless API handlers and nearest-lift voice lookup', () => {
+    const health = campusHealth();
+    expect(health.ok).toBe(true);
+    expect(health.floors).toBe(3);
+    expect(health.nodes).toBe(BASELINE_GRAPH.nodes.length);
+    expect(health.edges).toBe(BASELINE_GRAPH.edges.length);
+
+    const normal = campusRoute('main-entrance', 'innovation-lab', 'normal');
+    expect(normal.statusCode).toBe(200);
+    if ('body' in normal && normal.body) {
+      expect(normal.body.accessibilityVerified).toBe(true);
+      expect(normal.body.stairsUsed).toBe(0);
+      expect(normal.body.nodeIds.length).toBeGreaterThanOrEqual(3);
+    }
+
+    const eastClosed = campusRoute('main-entrance', 'library', 'east-lift-closed');
+    expect(eastClosed.statusCode).toBe(200);
+    if ('body' in eastClosed && eastClosed.body) {
+      expect(eastClosed.body.status).toBe('verified-with-closures');
+      expect(eastClosed.body.stairsUsed).toBe(0);
+      expect(eastClosed.body.liftUsage).toContain('West Lift');
+    }
+
+    const bothClosed = campusRoute('main-entrance', 'innovation-lab', 'both-lifts-closed');
+    expect(bothClosed.statusCode).toBe(200);
+    if ('body' in bothClosed && bothClosed.body) {
+      expect(bothClosed.body.status).toBe('no-route');
+      expect(bothClosed.body.stairsUsed).toBe(0);
+      expect(bothClosed.body.blockers.length).toBeGreaterThan(0);
+    }
+
+    expect(campusRoute('BAD ID!', 'library').statusCode).toBe(400);
+    expect(campusRoute('main-entrance', 'library', 'invalid-scenario').statusCode).toBe(400);
+
+    // Voice nearest-lift & step-free auditorium parsing
+    expect(parseVoiceCommand('Find the nearest accessible lift', BASELINE_GRAPH).action).toEqual({
+      type: 'nearest-lift',
+    });
+    expect(
+      parseVoiceCommand('Give me a step-free route to the auditorium', BASELINE_GRAPH).action,
+    ).toMatchObject({ type: 'set-location', nodeId: 'auditorium' });
+
+    const lift = findNearestAccessibleLift(BASELINE_GRAPH, 'main-entrance');
+    expect(lift).not.toBeNull();
+    expect(lift?.distance).toBeGreaterThan(0);
   });
 
   it('Invariant: ZERO accessibility violations across all selectable origin-destination pairs under all 3 demo scenarios', () => {

@@ -943,6 +943,7 @@ export function RealisticCampusMap({
 
   return (
     <section
+      data-tour="campus-map"
       aria-label="Interactive Digital Twin Campus Map"
       className="flex flex-col overflow-hidden rounded-2xl border border-[#22345E]/85 bg-[#0A1226]/82 shadow-[0_16px_48px_rgba(2,6,23,0.72)] backdrop-blur-xl"
     >
@@ -957,6 +958,7 @@ export function RealisticCampusMap({
           >
             <button
               type="button"
+              data-tour="mode-full-floor"
               onClick={() => onChangeMapViewMode('full-floor')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 uppercase tracking-wide transition ${
                 mapViewMode === 'full-floor'
@@ -969,6 +971,7 @@ export function RealisticCampusMap({
             </button>
             <button
               type="button"
+              data-tour="mode-live-nav"
               onClick={() => onChangeMapViewMode('live-nav')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 uppercase tracking-wide transition ${
                 mapViewMode === 'live-nav'
@@ -983,6 +986,7 @@ export function RealisticCampusMap({
 
           {/* Floor Switcher */}
           <div
+            data-tour="floor-selector"
             className="inline-flex items-center rounded-xl border border-[#22345E] bg-[#060B18]/90 p-0.5 text-xs font-semibold"
             role="group"
             aria-label="Campus floor selector"

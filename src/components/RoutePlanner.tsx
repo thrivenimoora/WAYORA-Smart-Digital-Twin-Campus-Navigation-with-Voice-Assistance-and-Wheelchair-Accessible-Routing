@@ -113,7 +113,7 @@ export function RoutePlanner({
           Where are you heading today?
         </h1>
         <p className="mt-0.5 text-[11px] text-[#A4B8DC]">
-          Tap a miniature card to pick your start or destination across 3 digital layers.
+          Step-free mode stays on. Stairs, closed lifts, and unverified links are excluded from every route.
         </p>
       </div>
 

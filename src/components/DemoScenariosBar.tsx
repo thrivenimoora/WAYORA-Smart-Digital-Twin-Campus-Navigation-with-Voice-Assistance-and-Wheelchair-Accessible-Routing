@@ -29,6 +29,7 @@ export function DemoScenariosBar({
 
   return (
     <section
+      data-tour="campus-impact"
       aria-label="Interactive Judge Demos"
       className="rounded-2xl border border-[#22345E]/85 bg-[#0A1226]/82 p-4 shadow-[0_12px_36px_rgba(2,6,23,0.6)] backdrop-blur-xl"
     >

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WAYORA is offline</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: #060b18;
+        color: #e6eefa;
+        font-family: "Segoe UI", sans-serif;
+        padding: 24px;
+      }
+      main {
+        max-width: 420px;
+      }
+      h1 {
+        font-size: 1.4rem;
+        margin-bottom: 0.4rem;
+      }
+      p {
+        color: #9bb0d4;
+        line-height: 1.5;
+      }
+      button {
+        margin-top: 16px;
+        border: 0;
+        border-radius: 999px;
+        padding: 10px 16px;
+        background: #0891b2;
+        color: white;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>WAYORA is offline</h1>
+      <p>
+        The cached shell is available, but live route calculation needs a connection to this
+        site or the on-device bundle. Reconnect, then open WAYORA again.
+      </p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </main>
+  </body>
+</html>

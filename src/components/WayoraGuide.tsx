@@ -254,6 +254,7 @@ export function WayoraGuide({
       {/* Floating Toggle Button */}
       <button
         type="button"
+        data-tour="voice-assistant"
         onClick={() => setOpen((o) => !o)}
         aria-label={
           open

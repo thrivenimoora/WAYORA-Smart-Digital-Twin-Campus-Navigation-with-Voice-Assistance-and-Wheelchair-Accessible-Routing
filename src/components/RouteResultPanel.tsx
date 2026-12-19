@@ -136,6 +136,7 @@ export function RouteResultPanel({
 
     return (
       <section
+        data-tour="route-info"
         role="alert"
         aria-live="assertive"
         className="overflow-hidden rounded-2xl border border-red-400/45 bg-[#150A12]/90 shadow-[0_12px_36px_rgba(220,38,38,0.2)] backdrop-blur-xl"
@@ -282,6 +283,7 @@ export function RouteResultPanel({
 
   return (
     <section
+      data-tour="route-info"
       aria-live="polite"
       className="overflow-hidden rounded-2xl border border-[#22345E]/85 bg-[#0A1226]/82 shadow-[0_12px_36px_rgba(2,6,23,0.6)] backdrop-blur-xl"
     >

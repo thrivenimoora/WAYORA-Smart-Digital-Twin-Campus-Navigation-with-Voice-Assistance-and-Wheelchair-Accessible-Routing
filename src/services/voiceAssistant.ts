@@ -41,6 +41,7 @@ export type VoiceAction =
   | { type: 'confirm-yes' }
   | { type: 'confirm-no' }
   | { type: 'nearest-restroom' }
+  | { type: 'nearest-lift' }
   | { type: 'switch-floor'; floor: FloorLevel }
   | { type: 'repeat' }
   | { type: 'where-am-i' }
@@ -244,6 +245,9 @@ export function parseVoiceCommand(
   if (/(nearest|closest|find).*(restroom|washroom|toilet|bathroom|wc)/.test(cleaned)) {
     return { action: { type: 'nearest-restroom' }, rawText };
   }
+  if (/(nearest|closest).*(lift|elevator)/.test(cleaned)) {
+    return { action: { type: 'nearest-lift' }, rawText };
+  }
 
   // One-shot "from <origin> to <destination>" parsing!
   const fromToMatch = cleaned.match(/\bfrom\s+(.+?)\s+\bto\s+(.+)$/);
@@ -285,7 +289,9 @@ export function parseVoiceCommand(
     };
   }
   if (loc.kind === 'exact') {
-    const startLive = /(take me|navigate|start|guide me|walk me|go to|i want to go)/.test(cleaned);
+    const startLive = /(take me|navigate|start|guide me|walk me|go to|i want to go|route to|wheelchair)/.test(
+      cleaned,
+    );
     return {
       action: {
         type: 'set-location',
@@ -332,6 +338,34 @@ export function findNearestAccessibleRestroom(
           floorLabel: FLOOR_META[r.floor].label,
         };
       }
+    }
+  }
+  return best;
+}
+
+/**
+ * Finds the nearest open, verified lift landing from `originId`.
+ * Lift choice uses the same step-free Dijkstra search as pedestrian routes.
+ */
+export function findNearestAccessibleLift(
+  graph: CampusGraph,
+  originId: string,
+): { nodeId: string; name: string; distance: number; floorLabel: string } | null {
+  const lifts = graph.nodes.filter((n) => n.category === 'lift');
+  let best: { nodeId: string; name: string; distance: number; floorLabel: string } | null = null;
+
+  for (const lift of lifts) {
+    const res = findAccessibleRoute(graph, originId, lift.id);
+    if (res.status !== 'verified' && res.status !== 'verified-with-closures' && res.status !== 'same-origin-destination') {
+      continue;
+    }
+    if (!best || res.totalDistance < best.distance) {
+      best = {
+        nodeId: lift.id,
+        name: lift.name,
+        distance: res.totalDistance,
+        floorLabel: FLOOR_META[lift.floor].label,
+      };
     }
   }
   return best;

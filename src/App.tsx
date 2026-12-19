@@ -26,6 +26,7 @@ import {
 import { speechManager } from './services/speechManager';
 import {
   detectWakeWord,
+  findNearestAccessibleLift,
   findNearestAccessibleRestroom,
   parseVoiceCommand,
 } from './services/voiceAssistant';
@@ -40,6 +41,8 @@ import type {
 } from './types/campus';
 import { CoordinatorPanel } from './components/CoordinatorPanel';
 import { DemoScenariosBar } from './components/DemoScenariosBar';
+import { GuidedTour, TOUR_STORAGE_KEY } from './components/GuidedTour';
+import type { JudgeDemoPhase, TourMode } from './components/GuidedTour';
 import { Header } from './components/Header';
 import type { ActiveView } from './components/Header';
 import { RealisticCampusMap } from './components/RealisticCampusMap';
@@ -61,6 +64,13 @@ export function App() {
   const [isCalculating, setIsCalculating] = useState<boolean>(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [mapViewMode, setMapViewMode] = useState<MapViewMode>('full-floor');
+  const [tourMode, setTourMode] = useState<TourMode>('closed');
+  const [tourStep, setTourStep] = useState(0);
+  const [judgePhase, setJudgePhase] = useState<JudgeDemoPhase>('overview');
+  const [browserOnline, setBrowserOnline] = useState(
+    () => typeof navigator === 'undefined' || navigator.onLine,
+  );
+  const [apiState, setApiState] = useState<'checking' | 'online' | 'on-device'>('checking');
 
   // Simulated Live Navigation state (clearly labeled DEMO LIVE TRACKING)
   const [isTracking, setIsTracking] = useState(false);
@@ -165,6 +175,38 @@ export function App() {
   });
 
   const didNotifyLoadRef = useRef(false);
+
+  useEffect(() => {
+    try {
+      if (!window.localStorage.getItem(TOUR_STORAGE_KEY)) {
+        setTourMode('welcome');
+      }
+    } catch {
+      setTourMode('welcome');
+    }
+  }, []);
+
+  useEffect(() => {
+    const markOnline = () => setBrowserOnline(true);
+    const markOffline = () => setBrowserOnline(false);
+    window.addEventListener('online', markOnline);
+    window.addEventListener('offline', markOffline);
+    const controller = new AbortController();
+    fetch('/api/health', { signal: controller.signal })
+      .then((response) => {
+        if (!mountedRef.current) return;
+        setApiState(response.ok ? 'online' : 'on-device');
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+        if (mountedRef.current) setApiState('on-device');
+      });
+    return () => {
+      controller.abort();
+      window.removeEventListener('online', markOnline);
+      window.removeEventListener('offline', markOffline);
+    };
+  }, []);
   useEffect(() => {
     if (didNotifyLoadRef.current) return;
     didNotifyLoadRef.current = true;
@@ -361,6 +403,66 @@ export function App() {
       announce(phrases, { remember: true });
     }
   }, [isTracking, navProgress, activeRouteOption, routeResult.status, announce]);
+
+  const finishTour = useCallback(() => {
+    setTourMode('closed');
+    try {
+      window.localStorage.setItem(TOUR_STORAGE_KEY, '1');
+    } catch {
+      /* storage can be blocked; the tour can still be reopened from Help */
+    }
+  }, []);
+
+  const beginJudgeDemo = useCallback(() => {
+    autoMidTripRef.current = false;
+    updateOverrides({});
+    setSimulatingMidTripClosure(false);
+    setActiveView('navigator');
+    setOriginId('main-entrance');
+    setDestinationId('innovation-lab');
+    setFloorView(0);
+    setSelectedOptionId('route-primary');
+    setNavProgress(0);
+    setIsPaused(false);
+    setIsTracking(false);
+    setMapViewMode('full-floor');
+    setJudgePhase('overview');
+    setTourMode('judge-demo');
+  }, [updateOverrides]);
+
+  useEffect(() => {
+    if (tourMode !== 'judge-demo' || judgePhase === 'arrived') return;
+
+    if (judgePhase === 'navigating') {
+      if (navProgress >= 0.98) setJudgePhase('arrived');
+      return;
+    }
+
+    const delay = judgePhase === 'overview' ? 2600 : judgePhase === 'selecting' ? 2400 : 2800;
+    const timer = window.setTimeout(() => {
+      if (judgePhase === 'overview') {
+        setOriginId('main-entrance');
+        setDestinationId('innovation-lab');
+        setFloorView(0);
+        setMapViewMode('full-floor');
+        setIsTracking(false);
+        setJudgePhase('selecting');
+        return;
+      }
+      if (judgePhase === 'selecting') {
+        setJudgePhase('routing');
+        return;
+      }
+      setNavProgress(0);
+      setIsPaused(false);
+      setIsTracking(true);
+      setMapViewMode('live-nav');
+      setFloorView(0);
+      setJudgePhase('navigating');
+    }, delay);
+
+    return () => window.clearTimeout(timer);
+  }, [tourMode, judgePhase, navProgress]);
 
   const handleStartTracking = useCallback(() => {
     if (!activeRouteOption) return;
@@ -722,6 +824,28 @@ export function App() {
           }
           break;
         }
+        case 'nearest-lift': {
+          const foundLift = findNearestAccessibleLift(liveGraph, currentOrigin);
+          if (!foundLift) {
+            announce(['Sorry.', 'No verified accessible lift is currently available.']);
+          } else {
+            setDestinationId(foundLift.nodeId);
+            destinationIdRef.current = foundLift.nodeId;
+            setSelectedOptionId('route-primary');
+            setNavProgress(0);
+            const preview = findAccessibleRoute(liveGraph, currentOrigin, foundLift.nodeId);
+            navTransitionLockRef.current = true;
+            announce(
+              [
+                `Nearest accessible lift is ${foundLift.name}.`,
+                `On the ${foundLift.floorLabel}.`,
+                'This route stays step-free and does not use stairs.',
+              ],
+              { onComplete: () => launchLiveNavigationFromVoice(preview, foundLift.name) },
+            );
+          }
+          break;
+        }
         case 'nearest-restroom': {
           const found = findNearestAccessibleRestroom(liveGraph, currentOrigin);
           if (!found) {
@@ -900,6 +1024,11 @@ export function App() {
       <Header
         activeView={activeView}
         onChangeView={setActiveView}
+        onOpenTour={() => {
+          setTourStep(0);
+          setTourMode('welcome');
+          setActiveView('navigator');
+        }}
         operationalLifts={stats.operationalLifts}
         totalLifts={stats.totalLifts}
         closedCount={stats.closed}
@@ -1065,13 +1194,58 @@ export function App() {
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1 text-cyan-200/90">
               <ShieldCheck className="h-3.5 w-3.5 text-cyan-300" aria-hidden="true" />
-              Live step-free routing · Simulated tracking clearly labeled DEMO
+              {browserOnline ? 'Online' : 'Offline'}
+              {' · '}
+              {apiState === 'online' ? 'Route API connected' : 'On-device route engine'}
+              {' · '}
+              Simulated tracking labeled DEMO
             </span>
           </div>
         </div>
       </footer>
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+      <GuidedTour
+        mode={tourMode}
+        stepIndex={tourStep}
+        onStepChange={setTourStep}
+        onStartTour={() => {
+          setActiveView('navigator');
+          setTourStep(0);
+          setTourMode('tour');
+        }}
+        onStartJudgeDemo={beginJudgeDemo}
+        onSkipOrFinish={finishTour}
+        onTryExampleRoute={() => {
+          autoMidTripRef.current = false;
+          setActiveView('navigator');
+          setOriginId('main-entrance');
+          setDestinationId('cafeteria');
+          setFloorView(0);
+          setSelectedOptionId('route-primary');
+          setNavProgress(0);
+          setIsTracking(false);
+          setMapViewMode('full-floor');
+        }}
+        judgePhase={judgePhase}
+        routeSummary={{
+          originName: routeResult.origin?.name ?? 'Main Entrance',
+          destinationName: routeResult.destination?.name ?? 'Innovation Lab',
+          distance: routeResult.totalDistance,
+          minutes: routeResult.estimatedMinutes,
+          liftChain: routeResult.liftUsage.join(' → ') || 'step-free corridors',
+        }}
+        onExitJudgeDemo={() => {
+          setIsTracking(false);
+          setTourMode('closed');
+          try {
+            window.localStorage.setItem(TOUR_STORAGE_KEY, '1');
+          } catch {
+            /* ignore */
+          }
+        }}
+        onReplayJudgeDemo={beginJudgeDemo}
+      />
       <WayoraGuide
         stage={voiceStage}
         onCommand={handleVoiceCommand}
